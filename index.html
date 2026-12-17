@@ -5,6 +5,10 @@
     <div id="display" class="display">0</div>
     <div class="buttons">
       <button onclick="clearDisplay()" class="btn-clear">C</button>
+      <button onclick="calculateSqrt()" class="btn-op">&radic;</button>
+      <button onclick="calculatePower()" class="btn-op">x^y</button>
+      <button onclick="calculatePercentage()" class="btn-op">%</button>
+      
       <button onclick="appendOperator('/')" class="btn-op">&divide;</button>
       <button onclick="appendOperator('*')" class="btn-op">&times;</button>
       <button onclick="deleteChar()" class="btn-op">&larr;</button>
@@ -26,6 +30,10 @@
       
       <button onclick="appendNumber('0')" class="btn-zero">0</button>
       <button onclick="appendNumber('.')">.</button>
+    </div>
+    <div class="history-container">
+      <h3>Riwayat</h3>
+      <ul id="historyList"></ul>
     </div>
   </div>
 
