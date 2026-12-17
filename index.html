@@ -10,28 +10,30 @@
       <button onclick="clearDisplay()" class="btn-clear btn-c">C</button>
       <button onclick="deleteChar()" class="btn-op btn-del">&larr;</button>
       <button onclick="calculateSqrt()" class="btn-op btn-sqrt">&radic;</button>
-      <button onclick="calculatePower()" class="btn-op btn-pow">x^y</button>
       <button onclick="appendOperator('%')" class="btn-op btn-pct">%</button>
+      
+      <button onclick="calculatePower()" class="btn-op btn-pow">x^y</button>
+      <button onclick="appendNumber('(')" class="btn-op btn-lpar">(</button>
+      <button onclick="appendNumber(')')" class="btn-op btn-rpar">)</button>
+      <button onclick="appendOperator('/')" class="btn-op btn-div">&divide;</button>
       
       <button onclick="appendNumber('7')" class="btn-7">7</button>
       <button onclick="appendNumber('8')" class="btn-8">8</button>
       <button onclick="appendNumber('9')" class="btn-9">9</button>
-      <button onclick="appendOperator('/')" class="btn-op btn-div">&divide;</button>
+      <button onclick="appendOperator('*')" class="btn-op btn-mul">&times;</button>
       
       <button onclick="appendNumber('4')" class="btn-4">4</button>
       <button onclick="appendNumber('5')" class="btn-5">5</button>
       <button onclick="appendNumber('6')" class="btn-6">6</button>
-      <button onclick="appendOperator('*')" class="btn-op btn-mul">&times;</button>
+      <button onclick="appendOperator('-')" class="btn-op btn-min">-</button>
       
       <button onclick="appendNumber('1')" class="btn-1">1</button>
       <button onclick="appendNumber('2')" class="btn-2">2</button>
       <button onclick="appendNumber('3')" class="btn-3">3</button>
-      <button onclick="appendOperator('-')" class="btn-op btn-min">-</button>
+      <button onclick="appendOperator('+')" class="btn-op btn-plus">+</button>
       
       <button onclick="appendNumber('0')" class="btn-zero btn-0">0</button>
       <button onclick="appendNumber('.')" class="btn-dot">.</button>
-      <button onclick="appendOperator('+')" class="btn-op btn-plus">+</button>
-      
       <button onclick="calculate()" class="btn-eq">=</button>
     </div>
     <div class="history-container">
@@ -74,35 +76,15 @@
     }
     .buttons {
       display: grid;
-      grid-template-columns: repeat(5, 1fr);
-      grid-template-areas:
-        "c del sqrt pow mod"
-        "n7 n8 n9 div pct"
-        "n4 n5 n6 mul min"
-        "n1 n2 n3 plus eq"
-        "n0 n0 dot plus eq";
+      grid-template-columns: repeat(4, 1fr);
       gap: 10px;
     }
-    .btn-c { grid-area: c; }
-    .btn-del { grid-area: del; }
-    .btn-sqrt { grid-area: sqrt; }
-    .btn-pow { grid-area: pow; }
-    .btn-div { grid-area: div; }
-    .btn-7 { grid-area: n7; }
-    .btn-8 { grid-area: n8; }
-    .btn-9 { grid-area: n9; }
-    .btn-mul { grid-area: mul; }
-    .btn-4 { grid-area: n4; }
-    .btn-5 { grid-area: n5; }
-    .btn-6 { grid-area: n6; }
-    .btn-min { grid-area: min; }
-    .btn-1 { grid-area: n1; }
-    .btn-2 { grid-area: n2; }
-    .btn-3 { grid-area: n3; }
-    .btn-plus { grid-area: plus; }
-    .btn-0 { grid-area: n0; }
-    .btn-dot { grid-area: dot; }
-    .btn-eq { grid-area: eq; }
+    .btn-0 {
+      grid-column: span 2;
+    }
+    .btn-eq {
+      grid-column: span 2;
+    }
 
     button {
       background-color: #333333;
@@ -144,13 +126,14 @@
   <script>
     let display = document.getElementById('display');
     let currentInput = '0';
+    let history = [];
 
     function updateDisplay() {
       display.innerText = currentInput;
     }
 
     function appendNumber(num) {
-      if (currentInput === '0') {
+      if (currentInput === '0' && num !== '.') {
         currentInput = num;
       } else {
         currentInput += num;
@@ -159,12 +142,7 @@
     }
 
     function appendOperator(op) {
-      let lastChar = currentInput.slice(-1);
-      if (['+', '-', '*', '/'].includes(lastChar)) {
-        currentInput = currentInput.slice(0, -1) + op;
-      } else {
-        currentInput += op;
-      }
+      currentInput += op;
       updateDisplay();
     }
 
@@ -182,14 +160,37 @@
       updateDisplay();
     }
 
+    function calculateSqrt() {
+      try {
+        let result = Math.sqrt(eval(currentInput));
+        currentInput = result.toString();
+      } catch (e) {
+        currentInput = 'Error';
+      }
+      updateDisplay();
+    }
+
+    function calculatePower() {
+      currentInput += '**';
+      updateDisplay();
+    }
+
+    function copyLastResult() {
+      if (history.length > 0) {
+        navigator.clipboard.writeText(history[history.length - 1]);
+      }
+    }
+
     function calculate() {
       try {
-        let result = eval(currentInput);
-        if (result === Infinity || result === -Infinity) {
-          currentInput = 'Tidak bisa dibagi 0';
-        } else {
-          currentInput = result.toString();
-        }
+        let expr = currentInput.replace(/×/g, '*').replace(/÷/g, '/');
+        let result = eval(expr);
+        history.push(result.toString());
+        let historyList = document.getElementById('historyList');
+        let li = document.createElement('li');
+        li.innerText = currentInput + ' = ' + result;
+        historyList.appendChild(li);
+        currentInput = result.toString();
       } catch (error) {
         currentInput = 'Error';
       }
