@@ -11,6 +11,7 @@
       <button onclick="deleteChar()" class="btn-op btn-del">&larr;</button>
       <button onclick="calculateSqrt()" class="btn-op btn-sqrt">&radic;</button>
       <button onclick="calculatePower()" class="btn-op btn-pow">x^y</button>
+      <button onclick="appendOperator('%')" class="btn-op btn-pct">%</button>
       
       <button onclick="appendNumber('7')" class="btn-7">7</button>
       <button onclick="appendNumber('8')" class="btn-8">8</button>
@@ -56,7 +57,7 @@
       padding: 20px;
       border-radius: 16px;
       box-shadow: 0 8px 24px rgba(0,0,0,0.5);
-      width: 320px;
+      width: 360px;
     }
     .display {
       background-color: #2c2c2c;
@@ -66,19 +67,21 @@
       text-align: right;
       border-radius: 8px;
       margin-bottom: 20px;
-      overflow-x: auto;
+      overflow: hidden;
+      white-space: nowrap;
+      height: 1.2em;
+      line-height: 1.2em;
     }
     .buttons {
       display: grid;
-      grid-template-columns: repeat(4, 1fr);
+      grid-template-columns: repeat(5, 1fr);
       grid-template-areas:
-        "c del sqrt pow"
-        "n7 n8 n9 div"
-        "n4 n5 n6 mul"
-        "n1 n2 n3 min"
-        "n0 n0 dot plus"
-        "eq eq eq eq";
-      gap: 12px;
+        "c del sqrt pow mod"
+        "n7 n8 n9 div pct"
+        "n4 n5 n6 mul min"
+        "n1 n2 n3 plus eq"
+        "n0 n0 dot plus eq";
+      gap: 10px;
     }
     .btn-c { grid-area: c; }
     .btn-del { grid-area: del; }
@@ -105,8 +108,8 @@
       background-color: #333333;
       color: #ffffff;
       border: none;
-      padding: 24px;
-      font-size: 1.8em;
+      padding: 18px 0;
+      font-size: 1.5em;
       border-radius: 12px;
       cursor: pointer;
       transition: background 0.2s, transform 0.1s;
