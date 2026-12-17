@@ -11,7 +11,6 @@
       <button onclick="deleteChar()" class="btn-op btn-del">&larr;</button>
       <button onclick="calculateSqrt()" class="btn-op btn-sqrt">&radic;</button>
       <button onclick="calculatePower()" class="btn-op btn-pow">x^y</button>
-      <button onclick="calculatePercentage()" class="btn-op btn-pct">%</button>
       
       <button onclick="appendNumber('7')" class="btn-7">7</button>
       <button onclick="appendNumber('8')" class="btn-8">8</button>
@@ -36,8 +35,8 @@
     </div>
     <div class="history-container">
       <h3>Riwayat</h3>
-      <button onclick="copyLastResult()" class="btn-op" style="width:100%; margin-bottom:10px; font-size:1em; padding:10px;">Salin Hasil Terakhir</button>
-      <ul id="historyList"></ul>
+      <ul id="historyList" style="max-height: 120px; overflow-y: auto; padding-left: 20px; margin: 0 0 10px 0;"></ul>
+      <button onclick="copyLastResult()" class="btn-op" style="width: 100%; padding: 12px; font-size: 1em; margin-top: 10px; border-radius: 8px;">Salin Hasil Terakhir</button>
     </div>
   </div>
 
@@ -73,7 +72,7 @@
       display: grid;
       grid-template-columns: repeat(4, 1fr);
       grid-template-areas:
-        "c sqrt pow pct"
+        "c del sqrt pow"
         "n7 n8 n9 div"
         "n4 n5 n6 mul"
         "n1 n2 n3 min"
@@ -82,9 +81,9 @@
       gap: 12px;
     }
     .btn-c { grid-area: c; }
+    .btn-del { grid-area: del; }
     .btn-sqrt { grid-area: sqrt; }
     .btn-pow { grid-area: pow; }
-    .btn-pct { grid-area: pct; }
     .btn-div { grid-area: div; }
     .btn-7 { grid-area: n7; }
     .btn-8 { grid-area: n8; }
