@@ -36,10 +36,13 @@
       <button onclick="appendNumber('.')" class="btn-dot">.</button>
       <button onclick="calculate()" class="btn-eq">=</button>
     </div>
-    <div class="history-container">
-      <h3>Riwayat</h3>
-      <ul id="historyList" style="max-height: 120px; overflow-y: auto; padding-left: 20px; margin: 0 0 10px 0;"></ul>
-      <button onclick="copyLastResult()" class="btn-op" style="width: 100%; padding: 12px; font-size: 1em; margin-top: 10px; border-radius: 8px;">Salin Hasil Terakhir</button>
+    <div class="history-container" style="margin-top: 15px;">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px;">
+        <h3 style="margin: 0; font-size: 1em;">Riwayat</h3>
+        <button onclick="clearHistory()" style="background: #d32f2f; color: #ffffff; border: none; padding: 6px 12px; font-size: 0.8em; border-radius: 4px; cursor: pointer;">Hapus</button>
+      </div>
+      <ul id="historyList" style="max-height: 120px; overflow-y: auto; padding-left: 20px; margin: 0 0 10px 0; font-size: 0.9em; list-style-type: none; padding: 0;"></ul>
+      <button onclick="copyLastResult()" class="btn-op" style="width: 100%; padding: 10px; font-size: 0.9em; margin-top: 5px; border-radius: 8px;">Salin Hasil</button>
     </div>
   </div>
 
@@ -127,6 +130,35 @@
     let display = document.getElementById('display');
     let currentInput = '0';
     let history = [];
+    try {
+      history = JSON.parse(localStorage.getItem('calc_history')) || [];
+    } catch (e) {
+      history = [];
+    }
+
+    function renderHistory() {
+      let historyList = document.getElementById('historyList');
+      historyList.innerHTML = '';
+      history.forEach((item, index) => {
+        let li = document.createElement('li');
+        li.innerText = item;
+        li.style.padding = '6px 8px';
+        li.style.cursor = 'pointer';
+        li.style.borderBottom = '1px solid #333';
+        li.onmouseover = () => li.style.background = '#2c2c2c';
+        li.onmouseout = () => li.style.background = 'transparent';
+        li.onclick = () => {
+          let parts = item.split('=');
+          if (parts.length === 2) {
+            currentInput = parts[1].trim();
+            updateDisplay();
+          }
+        };
+        historyList.appendChild(li);
+      });
+    }
+
+    renderHistory();
 
     function updateDisplay() {
       display.innerText = currentInput;
@@ -135,6 +167,8 @@
     function appendNumber(num) {
       if (currentInput === '0' && num !== '.') {
         currentInput = num;
+      } else if (currentInput === 'Tidak bisa dibagi 0' || currentInput === 'Error') {
+        currentInput = num;
       } else {
         currentInput += num;
       }
@@ -142,6 +176,9 @@
     }
 
     function appendOperator(op) {
+      if (currentInput === 'Tidak bisa dibagi 0' || currentInput === 'Error') {
+        currentInput = '0';
+      }
       currentInput += op;
       updateDisplay();
     }
@@ -152,7 +189,9 @@
     }
 
     function deleteChar() {
-      if (currentInput.length > 1) {
+      if (currentInput === 'Tidak bisa dibagi 0' || currentInput === 'Error') {
+        currentInput = '0';
+      } else if (currentInput.length > 1) {
         currentInput = currentInput.slice(0, -1);
       } else {
         currentInput = '0';
@@ -160,10 +199,18 @@
       updateDisplay();
     }
 
+    function clearHistory() {
+      history = [];
+      localStorage.removeItem('calc_history');
+      renderHistory();
+    }
+
     function calculateSqrt() {
       try {
-        let result = Math.sqrt(eval(currentInput));
-        currentInput = result.toString();
+        let val = safeParse(currentInput);
+        if (val < 0) throw new Error();
+        let result = Math.sqrt(val);
+        currentInput = Number.isInteger(result) ? result.toString() : result.toFixed(6).replace(/\.?0+$/, '');
       } catch (e) {
         currentInput = 'Error';
       }
@@ -171,31 +218,137 @@
     }
 
     function calculatePower() {
-      currentInput += '**';
+      currentInput += '^';
       updateDisplay();
     }
 
     function copyLastResult() {
       if (history.length > 0) {
-        navigator.clipboard.writeText(history[history.length - 1]);
+        let parts = history[0].split('=');
+        if (parts.length === 2) {
+          navigator.clipboard.writeText(parts[1].trim());
+        }
       }
+    }
+
+    function safeParse(exprStr) {
+      let cleaned = exprStr.replace(/×/g, '*').replace(/÷/g, '/').replace(/\^/g, '**');
+      let pos = 0;
+      function peek() { return cleaned[pos]; }
+      function next() { return cleaned[pos++]; }
+
+      function parseNumber() {
+        let start = pos;
+        if (peek() === '-') next();
+        while (pos < cleaned.length && ((cleaned[pos] >= '0' && cleaned[pos] <= '9') || cleaned[pos] === '.')) {
+          pos++;
+        }
+        if (start === pos) throw new Error('Invalid number');
+        let val = parseFloat(cleaned.slice(start, pos));
+        if (isNaN(val)) throw new Error('Invalid number');
+        return val;
+      }
+
+      function parseFactor() {
+        if (peek() === '(') {
+          next();
+          let val = parseExpression();
+          if (peek() === ')') next();
+          return val;
+        } else if (peek() === '-') {
+          next();
+          return -parseFactor();
+        } else {
+          return parseNumber();
+        }
+      }
+
+      function parsePower() {
+        let val = parseFactor();
+        while (peek() === '*' && cleaned[pos+1] === '*') {
+          next(); next();
+          let right = parseFactor();
+          val = Math.pow(val, right);
+        }
+        return val;
+      }
+
+      function parseTerm() {
+        let val = parsePower();
+        while (true) {
+          if (peek() === '*') {
+            next();
+            val *= parsePower();
+          } else if (peek() === '/') {
+            next();
+            let divisor = parsePower();
+            if (divisor === 0) throw new Error('DivByZero');
+            val /= divisor;
+          } else if (peek() === '%') {
+            next();
+            val %= parsePower();
+          } else {
+            break;
+          }
+        }
+        return val;
+      }
+
+      function parseExpression() {
+        let val = parseTerm();
+        while (true) {
+          if (peek() === '+') {
+            next();
+            val += parseTerm();
+          } else if (peek() === '-') {
+            next();
+            val -= parseTerm();
+          } else {
+            break;
+          }
+        }
+        return val;
+      }
+
+      let result = parseExpression();
+      if (pos < cleaned.length) throw new Error('Unexpected token');
+      return result;
     }
 
     function calculate() {
       try {
-        let expr = currentInput.replace(/×/g, '*').replace(/÷/g, '/');
-        let result = eval(expr);
-        history.push(result.toString());
-        let historyList = document.getElementById('historyList');
-        let li = document.createElement('li');
-        li.innerText = currentInput + ' = ' + result;
-        historyList.appendChild(li);
-        currentInput = result.toString();
+        let result = safeParse(currentInput);
+        let formattedResult = Number.isInteger(result) ? result.toString() : result.toFixed(6).replace(/\.?0+$/, '');
+        let exprEntry = currentInput + ' = ' + formattedResult;
+        history.unshift(exprEntry);
+        if (history.length > 20) history.pop();
+        localStorage.setItem('calc_history', JSON.stringify(history));
+        renderHistory();
+        currentInput = formattedResult;
       } catch (error) {
-        currentInput = 'Error';
+        if (error.message === 'DivByZero') {
+          currentInput = 'Tidak bisa dibagi 0';
+        } else {
+          currentInput = 'Error';
+        }
       }
       updateDisplay();
     }
+
+    window.addEventListener('keydown', (e) => {
+      if ((e.key >= '0' && e.key <= '9') || e.key === '.') {
+        appendNumber(e.key);
+      } else if (e.key === '+' || e.key === '-' || e.key === '*' || e.key === '/' || e.key === '%' || e.key === '(' || e.key === ')') {
+        appendOperator(e.key);
+      } else if (e.key === 'Enter' || e.key === '=') {
+        e.preventDefault();
+        calculate();
+      } else if (e.key === 'Backspace') {
+        deleteChar();
+      } else if (e.key === 'Escape') {
+        clearDisplay();
+      }
+    });
   </script>
 </body>
 </html>
