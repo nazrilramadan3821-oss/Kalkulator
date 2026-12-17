@@ -1,5 +1,8 @@
 <!DOCTYPE html>
-<html>
+<html class="notranslate">
+<head>
+<meta name="google" content="notranslate">
+</head>
 <body>
   <div class="calculator">
     <div id="display" class="display">0</div>
@@ -179,7 +182,12 @@
 
     function calculate() {
       try {
-        currentInput = eval(currentInput).toString();
+        let result = eval(currentInput);
+        if (result === Infinity || result === -Infinity) {
+          currentInput = 'Tidak bisa dibagi 0';
+        } else {
+          currentInput = result.toString();
+        }
       } catch (error) {
         currentInput = 'Error';
       }
